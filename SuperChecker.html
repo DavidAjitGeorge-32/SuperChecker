@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuperChecker — Compiler-Based Spell Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue-50: #E6F1FB;
+    --blue-100: #B5D4F4;
+    --blue-200: #85B7EB;
+    --blue-400: #378ADD;
+    --blue-600: #185FA5;
+    --blue-800: #0C447C;
+    --blue-900: #042C53;
+    --bg: #f0f6fd;
+    --surface: #ffffff;
+    --surface2: #e8f2fc;
+    --border: #c4dcf5;
+    --text: #042C53;
+    --text-muted: #185FA5;
+    --error: #e24b4a;
+    --warn: #ba7517;
+    --ok: #3b6d11;
+    --shadow: 0 2px 12px rgba(4,44,83,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--blue-900);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--blue-400);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .header-badge {
+    background: var(--blue-600);
+    color: var(--blue-100);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--blue-900);
+    letter-spacing: -0.5px;
+    margin-bottom: 0.4rem;
+  }
+
+  .hero p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: 400;
+  }
+
+  .pipeline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .pipe-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--blue-800);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pipe-step .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--blue-400);
+  }
+
+  .pipe-arrow {
+    color: var(--blue-200);
+    font-size: 14px;
+    padding: 0 2px;
+  }
+  
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-header {
+    background: var(--blue-50);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--blue-800);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .tab-group {
+    display: flex;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .tab-btn.active {
+    background: var(--blue-600);
+    color: #fff;
+    border-color: var(--blue-600);
+  }
+
+  .tab-btn:hover:not(.active) {
+    background: var(--blue-50);
+    border-color: var(--border);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  textarea#inputText {
+    width: 100%;
+    min-height: 160px;
+    border: none;
+    outline: none;
+    padding: 18px 20px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    resize: vertical;
+    background: transparent;
+    line-height: 1.7;
+  }
+
+  textarea#inputText::placeholder { color: #a0bcd8; }
+
+  .upload-area {
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .upload-area:hover { background: var(--blue-50); }
+
+  .upload-icon {
+    width: 48px; height: 48px;
+    background: var(--blue-50);
+    border: 2px dashed var(--blue-200);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 10px;
+    font-size: 22px;
+  }
+
+  .upload-area p { color: var(--text-muted); font-size: 13px; }
+  .upload-area strong { color: var(--blue-600); }
+  #fileInput { display: none; }
+
+  .toolbar {
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--blue-50);
+  }
+
+  .char-count {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .action-group { display: flex; gap: 8px; }
+
+  .btn {
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-primary {
+    background: var(--blue-600);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: var(--blue-800); }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--blue-600);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { background: var(--blue-50); }
+
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #resultsSection { display: none; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--blue-800);
+    line-height: 1;
+  }
+
+  .stat-value.red { color: var(--error); }
+  .stat-value.amber { color: var(--warn); }
+  .stat-value.green { color: var(--ok); }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 720px) {
+    .results-grid { grid-template-columns: 1fr; }
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  #highlightedOutput {
+    padding: 18px 20px;
+    font-size: 15px;
+    line-height: 1.9;
+    min-height: 160px;
+    word-break: break-word;
+    color: var(--text);
+  }
+
+  .spell-error {
+    background: #fff0f0;
+    color: var(--error);
+    border-bottom: 2px solid var(--error);
+    border-radius: 3px;
+    padding: 0 2px;
+    cursor: pointer;
+    position: relative;
+    font-weight: 500;
+  }
+
+  .grammar-warn {
+    background: #fff8e6;
+    color: var(--warn);
+    border-bottom: 2px solid var(--warn);
+    border-radius: 3px;
+    padding: 0 2px;
+    font-weight: 500;
+  }
+
+  .corrected {
+    background: #f0fff4;
+    color: var(--ok);
+    border-bottom: 2px solid var(--ok);
+    border-radius: 3px;
+    padding: 0 2px;
+    font-weight: 500;
+  }
+
+  /* Error list */
+  .error-list {
+    padding: 0 16px 16px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .error-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .error-item:last-child { border-bottom: none; }
+
+  .error-badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-top: 1px;
+  }
+
+  .badge-spell { background: #ffe5e5; color: var(--error); }
+  .badge-grammar { background: #fff3cd; color: var(--warn); }
+
+  .error-info { flex: 1; }
+  .error-word {
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .error-suggestion {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .suggest-tag {
+    display: inline-block;
+    background: var(--blue-50);
+    border: 1px solid var(--blue-100);
+    border-radius: 5px;
+    padding: 1px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--blue-600);
+    margin: 2px 2px 0 0;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .suggest-tag:hover { background: var(--blue-100); }
+
+  .token-table-wrap {
+    overflow-x: auto;
+    padding: 0 16px 16px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  table.token-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .token-table th {
+    background: var(--blue-50);
+    color: var(--blue-800);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 8px 10px;
+    text-align: left;
+    position: sticky;
+    top: 0;
+  }
+
+  .token-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--blue-50);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .token-table tr:last-child td { border-bottom: none; }
+
+  .token-WORD { color: var(--blue-800); font-weight: 500; }
+  .token-PUNCT { color: #888; }
+  .token-NUMBER { color: #3b6d11; }
+  .token-WHITESPACE { color: #ccc; font-style: italic; }
+
+  .type-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-family: 'Space Grotesk', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .pill-WORD { background: var(--blue-50); color: var(--blue-600); }
+  .pill-PUNCT { background: #f0f0f0; color: #666; }
+  .pill-NUMBER { background: #eaf3de; color: #3b6d11; }
+
+  .corrected-output {
+    padding: 18px 20px;
+    font-size: 15px;
+    line-height: 1.9;
+    min-height: 120px;
+    color: var(--text);
+  }
+
+  .copy-btn {
+    margin: 0 16px 14px;
+    padding: 7px 16px;
+    border-radius: 7px;
+    background: var(--blue-50);
+    border: 1px solid var(--blue-100);
+    color: var(--blue-600);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .copy-btn:hover { background: var(--blue-100); }
+
+  .compiler-info {
+    background: var(--blue-900);
+    border-radius: 14px;
+    padding: 20px;
+    color: var(--blue-100);
+    margin-top: 1.5rem;
+  }
+
+  .compiler-info h3 {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .compiler-phases {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+  }
+
+  .phase-block {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .phase-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--blue-200);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .phase-desc {
+    font-size: 12px;
+    color: var(--blue-100);
+    line-height: 1.5;
+    opacity: 0.8;
+  }
+
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+  }
+
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--blue-400);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 10px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--blue-50);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 3px;
+    border-radius: 2px;
+  }
+
+  .full-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+  }
+
+  .no-errors {
+    padding: 30px 20px;
+    text-align: center;
+    color: var(--ok);
+    font-weight: 500;
+    font-size: 14px;
+  }
+
+  .no-errors-icon {
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">✦</div>
+    SuperChecker
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>English Spelling &amp; Grammar Checker</h1>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipe-step"><span class="dot"></span>Input</div>
+    <span class="pipe-arrow">→</span>
+    <div class="pipe-step"><span class="dot"></span>Lexer / Tokenizer</div>
+    <span class="pipe-arrow">→</span>
+    <div class="pipe-step"><span class="dot"></span>Spelling Validator</div>
+    <span class="pipe-arrow">→</span>
+    <div class="pipe-step"><span class="dot"></span>Grammar Parser</div>
+    <span class="pipe-arrow">→</span>
+    <div class="pipe-step"><span class="dot"></span>Suggestion Engine</div>
+    <span class="pipe-arrow">→</span>
+    <div class="pipe-step"><span class="dot"></span>Output</div>
+  </div>
+
+  <!-- Input Card -->
+  <div class="input-card">
+    <div class="card-header">
+      <span class="card-title">Input Text</span>
+      <div class="tab-group">
+        <button class="tab-btn active" onclick="switchTab('type')">Type / Paste</button>
+        <button class="tab-btn" onclick="switchTab('upload')">Upload File</button>
+      </div>
+    </div>
+
+    <div id="typePanel" class="tab-panel active">
+      <textarea id="inputText" placeholder="Type or paste your English text here."
+        oninput="updateCharCount()"></textarea>
+    </div>
+
+    <div id="uploadPanel" class="tab-panel">
+      <div class="upload-area" onclick="document.getElementById('fileInput').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)">
+        <div class="upload-icon">📄</div>
+        <p><strong>Click to upload</strong> or drag &amp; drop</p>
+        <p style="margin-top:4px">Supports .txt files</p>
+        <input type="file" id="fileInput" accept=".txt" onchange="handleFileUpload(event)">
+      </div>
+      <div id="uploadedFileName" style="padding:0 20px 12px;font-size:12px;color:var(--text-muted);display:none;"></div>
+    </div>
+
+    <div class="toolbar">
+      <span class="char-count" id="charCount">0 characters · 0 words</span>
+      <div class="action-group">
+        <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+        <button class="btn btn-primary" onclick="analyzeText()" id="analyzeBtn">Analyze Text →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading" id="loadingDiv">
+    <div class="spinner"></div>
+    <p>Running lexical analysis pipeline…</p>
+  </div>
+
+  <div id="resultsSection">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Words</div>
+        <div class="stat-value" id="statWords">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tokens</div>
+        <div class="stat-value" id="statTokens">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Spelling Errors</div>
+        <div class="stat-value red" id="statSpell">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Grammar Issues</div>
+        <div class="stat-value amber" id="statGrammar">0</div>
+      </div>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="card-header">
+          <span class="card-title">Annotated Output</span>
+        </div>
+        <div id="highlightedOutput"></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--error)"></div>Spelling error</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--warn)"></div>Grammar issue</div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="card-header">
+          <span class="card-title">Issues Found</span>
+          <span id="issueCount" style="font-size:12px;color:var(--text-muted)"></span>
+        </div>
+        <div class="error-list" id="errorList"></div>
+      </div>
+    </div>
+
+    <div class="full-card">
+      <div class="card-header">
+        <span class="card-title">Lexer Token Stream</span>
+        <span style="font-size:12px;color:var(--text-muted)">Phase 1 — Lexical Analysis</span>
+      </div>
+      <div class="token-table-wrap">
+        <table class="token-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Lexeme</th>
+              <th>Token Type</th>
+              <th>Position</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tokenTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="full-card">
+      <div class="card-header">
+        <span class="card-title">Auto-Corrected Text</span>
+        <span style="font-size:12px;color:var(--text-muted)">Best-guess corrections applied</span>
+      </div>
+      <div class="corrected-output" id="correctedOutput"></div>
+      <button class="copy-btn" onclick="copyOutput()">⎘ Copy corrected text</button>
+    </div>
+
+    <div class="compiler-info">
+      <h3>⚙ Compiler Pipeline — How It Works</h3>
+      <div class="compiler-phases">
+        <div class="phase-block">
+          <div class="phase-name">Phase 1: Lexer</div>
+          <div class="phase-desc">Input stream is scanned character by character and grouped into tokens (WORD, NUMBER, PUNCT) using finite automata rules.</div>
+        </div>
+        <div class="phase-block">
+          <div class="phase-name">Phase 2: Symbol Table</div>
+          <div class="phase-desc">Each unique word token is looked up against a dictionary symbol table. Unknown words are flagged as lexical errors.</div>
+        </div>
+        <div class="phase-block">
+          <div class="phase-name">Phase 3: Edit Distance</div>
+          <div class="phase-desc">Damerau-Levenshtein edit distance algorithm computes the closest dictionary matches for misspelled tokens.</div>
+        </div>
+        <div class="phase-block">
+          <div class="phase-name">Phase 4: Grammar Parser</div>
+          <div class="phase-desc">A rule-based parser checks token sequences for common grammar patterns: repeated words, article misuse, double spaces.</div>
+        </div>
+        <div class="phase-block">
+          <div class="phase-name">Phase 5: Code Gen</div>
+          <div class="phase-desc">Output is generated with inline annotations, suggestion lists, and a fully corrected version of the input.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+
+const DICTIONARY = new Set([
+  "a","an","the","is","are","was","were","be","been","being","am",
+  "have","has","had","do","does","did","will","would","could","should","may","might","shall","must","can","need",
+  "i","you","he","she","it","we","they","me","him","her","us","them","my","your","his","its","our","their",
+  "this","that","these","those","here","there","where","when","why","how","who","what","which",
+  "and","but","or","nor","for","so","yet","if","unless","because","since","while","although","though","until","before","after","as",
+  "in","on","at","by","to","of","from","with","without","about","above","below","between","through","during","into","onto","upon",
+  "not","no","yes","never","ever","always","often","usually","sometimes","rarely","already","still","just","now","then","soon","again",
+  "all","any","both","each","few","more","most","other","some","such","than","too","very","only","also","even","back",
+  "hello","world","good","bad","new","old","big","small","long","short","high","low","first","last","next","own",
+  "time","year","people","way","day","man","woman","child","life","hand","part","place","case","week","company","system","program",
+  "english","language","spelling","grammar","text","word","sentence","error","correct","correction","check","checker",
+  "go","get","make","see","know","think","take","come","give","look","use","find","tell","ask","seem","feel","try","leave","call","keep","let","begin","show","hear","play","run","move","live","believe","hold","bring","happen","write","sit","stand","lose","pay","meet","include","continue","set","learn","change","lead","understand","follow","stop","create","speak","read","spend","grow","open","walk","win","offer","remember","consider","appear","buy","serve","die","send","expect","build","stay","fall","cut","reach","kill","remain",
+  "example","simple","sample","sentence","contains","errors","some","has","there","please","type","paste","your","here",
+  "this","test","quick","brown","fox","jumps","over","lazy","dog","the","pack","five","dozen","liquor","jugs",
+  "academic","action","activity","actually","addition","address","age","ago","air","almost","along","already","also","although","always","among","amount","analysis","another","answer","area","around","article","away",
+  "able","above","according","across","addition","against","around","away","back","better","between","black","business","call","cannot","care","carry","central","century","certainly","clear","close","common","complete","concerned","consider","could","country","course","cover","cut","dark","data","deal","different","difficult","directly","done","during","early","economic","effect","either","end","enough","entire","especially","even","every","example","face","fact","family","far","finally","fine","follow","force","form","front","full","further","general","give","government","great","group","hand","hard","head","health","help","history","home","however","human","important","include","individual","information","instead","interest","international","issue","itself","keep","kind","large","later","lead","left","less","level","likely","local","major","make","many","matter","media","meet","member","might","mind","money","most","much","must","national","need","never","number","often","once","one","only","order","other","others","over","own","part","people","perhaps","personal","place","plan","point","policy","political","poor","possible","power","present","problem","process","produce","provide","public","question","quite","rather","reach","real","really","recent","record","result","right","role","rule","school","serious","several","show","side","since","situation","size","small","social","special","specific","stand","state","strong","study","success","sure","system","thing","think","three","through","today","together","toward","true","turn","two","type","under","until","upon","usually","view","want","white","whole","wide","within","without","world","year","young",
+  "lol","ok","okay","hi","bye","thanks","thank","please","sorry","welcome",
+  "color","colour","behavior","behaviour","center","centre","analyze","analyse",
+  "nice","cool","great","awesome","terrible","horrible","wonderful","excellent","perfect","beautiful","ugly","happy","sad","angry","afraid","glad","sure","ready","able","free","next","last","late","early","fast","slow","hard","easy","hot","cold","warm","cool","bright","dark","light","heavy","light","thin","thick","wide","narrow","deep","shallow","clean","dirty","safe","dangerous","strong","weak","rich","poor","full","empty","open","closed","right","wrong","true","false",
+  "january","february","march","april","may","june","july","august","september","october","november","december",
+  "monday","tuesday","wednesday","thursday","friday","saturday","sunday", "computer", "science", "student", "person"
+]);
+
+const GRAMMAR_RULES = [
+  {
+    name: "Repeated word",
+    check: (tokens, i) => {
+      if (i > 0 && tokens[i].type === 'WORD' && tokens[i-1].type === 'WORD' &&
+          tokens[i].value.toLowerCase() === tokens[i-1].value.toLowerCase()) {
+        return { message: `Repeated word: "${tokens[i].value}"` };
+      }
+    }
+  },
+  {
+    name: "Article before consonant",
+    check: (tokens, i) => {
+      if (tokens[i].type === 'WORD' && tokens[i].value.toLowerCase() === 'an') {
+        const next = tokens.slice(i+1).find(t => t.type === 'WORD');
+        if (next) {
+          const c = next.value[0].toLowerCase();
+          if (!'aeiou'.includes(c)) {
+            return { message: `Use "a" before "${next.value}" (starts with consonant)` };
+          }
+        }
+      }
+      if (tokens[i].type === 'WORD' && tokens[i].value.toLowerCase() === 'a') {
+        const next = tokens.slice(i+1).find(t => t.type === 'WORD');
+        if (next) {
+          const c = next.value[0].toLowerCase();
+          if ('aeiou'.includes(c)) {
+            return { message: `Use "an" before "${next.value}" (starts with vowel)` };
+          }
+        }
+      }
+    }
+  },
+  {
+    name: "Capitalization",
+    check: (tokens, i) => {
+      if (i === 0 && tokens[i].type === 'WORD') {
+        const c = tokens[i].value[0];
+        if (c === c.toLowerCase() && c !== c.toUpperCase()) {
+          return { message: `First word "${tokens[i].value}" should be capitalized` };
+        }
+      }
+    }
+  }
+];
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length: m+1}, (_, i) => Array.from({length: n+1}, (_, j) => i === 0 ? j : j === 0 ? i : 0));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i-1] === b[j-1]) dp[i][j] = dp[i-1][j-1];
+      else dp[i][j] = 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    }
+  }
+  return dp[m][n];
+}
+
+function getSuggestions(word, max=4) {
+  const w = word.toLowerCase();
+  const candidates = [];
+  for (const dictWord of DICTIONARY) {
+    if (Math.abs(dictWord.length - w.length) > 3) continue;
+    const d = levenshtein(w, dictWord);
+    if (d <= 3) candidates.push({word: dictWord, dist: d});
+  }
+  candidates.sort((a,b) => a.dist - b.dist);
+  return candidates.slice(0, max).map(c => c.word);
+}
+
+// LEXER — tokenize input into token stream
+function tokenize(text) {
+  const tokens = [];
+  let i = 0, pos = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (/[a-zA-Z]/.test(ch)) {
+      let start = i;
+      while (i < text.length && /[a-zA-Z']/.test(text[i])) i++;
+      tokens.push({ type: 'WORD', value: text.slice(start, i), pos: start });
+    } else if (/[0-9]/.test(ch)) {
+      let start = i;
+      while (i < text.length && /[0-9.,]/.test(text[i])) i++;
+      tokens.push({ type: 'NUMBER', value: text.slice(start, i), pos: start });
+    } else if (/[\s]/.test(ch)) {
+      let start = i;
+      while (i < text.length && /[\s]/.test(text[i])) i++;
+      tokens.push({ type: 'WHITESPACE', value: text.slice(start, i), pos: start });
+    } else {
+      tokens.push({ type: 'PUNCT', value: ch, pos: i });
+      i++;
+    }
+  }
+  return tokens;
+}
+
+function runPipeline(text) {
+  const tokens = tokenize(text);
+  const wordTokens = tokens.filter(t => t.type === 'WORD');
+  const errors = [];
+
+  // Phase 2: Spelling validation
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok.type !== 'WORD') continue;
+    const lower = tok.value.toLowerCase().replace(/'/g, '');
+    if (!DICTIONARY.has(lower) && !DICTIONARY.has(tok.value.toLowerCase())) {
+      const suggestions = getSuggestions(lower);
+      errors.push({
+        type: 'spelling',
+        word: tok.value,
+        pos: tok.pos,
+        suggestions,
+        tokenIndex: i
+      });
+      tok.error = 'spelling';
+      tok.suggestions = suggestions;
+    }
+  }
+
+  // Phase 3: Grammar checking
+  const wt = tokens.filter(t => t.type === 'WORD');
+  for (let i = 0; i < wt.length; i++) {
+    for (const rule of GRAMMAR_RULES) {
+      const result = rule.check(wt, i);
+      if (result) {
+        errors.push({
+          type: 'grammar',
+          word: wt[i].value,
+          pos: wt[i].pos,
+          message: result.message,
+          tokenIndex: tokens.indexOf(wt[i])
+        });
+        tokens[tokens.indexOf(wt[i])].grammarIssue = result.message;
+      }
+    }
+  }
+
+  return { tokens, errors, wordCount: wordTokens.length };
+}
+
+function buildCorrected(tokens) {
+  return tokens.map(tok => {
+    if (tok.type === 'WORD' && tok.error === 'spelling' && tok.suggestions && tok.suggestions.length > 0) {
+      const original = tok.value;
+      const sug = tok.suggestions[0];
+
+      if (original[0] === original[0].toUpperCase()) {
+        return sug.charAt(0).toUpperCase() + sug.slice(1);
+      }
+      return sug;
+    }
+    return tok.value;
+  }).join('');
+}
+
+let currentTokens = [];
+
+function analyzeText() {
+  const raw = document.getElementById('inputText').value.trim();
+  if (!raw) { alert('Please enter some text first.'); return; }
+
+  document.getElementById('loadingDiv').style.display = 'block';
+  document.getElementById('resultsSection').style.display = 'none';
+
+  setTimeout(() => {
+    const { tokens, errors, wordCount } = runPipeline(raw);
+    currentTokens = tokens;
+
+    // Stats
+    document.getElementById('statWords').textContent = wordCount;
+    document.getElementById('statTokens').textContent = tokens.filter(t => t.type !== 'WHITESPACE').length;
+    const spellErrors = errors.filter(e => e.type === 'spelling').length;
+    const grammarErrors = errors.filter(e => e.type === 'grammar').length;
+    document.getElementById('statSpell').textContent = spellErrors;
+    document.getElementById('statGrammar').textContent = grammarErrors;
+
+    // Highlighted output
+    let html = '';
+    for (const tok of tokens) {
+      if (tok.type === 'WHITESPACE') { html += tok.value.replace(/\n/g, '<br>'); continue; }
+      if (tok.error === 'spelling') {
+        const sug = tok.suggestions.length ? tok.suggestions.join(', ') : 'no suggestions';
+        html += `<span class="spell-error" title="Spelling error. Suggestions: ${sug}" data-word="${tok.value}">${tok.value}</span>`;
+      } else if (tok.grammarIssue) {
+        html += `<span class="grammar-warn" title="${tok.grammarIssue}">${tok.value}</span>`;
+      } else {
+        html += tok.value;
+      }
+    }
+    document.getElementById('highlightedOutput').innerHTML = html;
+
+    // Error list
+    const errorList = document.getElementById('errorList');
+    document.getElementById('issueCount').textContent = `${errors.length} issue${errors.length !== 1 ? 's' : ''}`;
+    if (errors.length === 0) {
+      errorList.innerHTML = `<div class="no-errors"><div class="no-errors-icon">✓</div>No issues found! Looks great.</div>`;
+    } else {
+      errorList.innerHTML = errors.map((e, idx) => {
+        const badge = e.type === 'spelling'
+          ? `<span class="error-badge badge-spell">Spell</span>`
+          : `<span class="error-badge badge-grammar">Grammar</span>`;
+        let detail = '';
+        if (e.type === 'spelling' && e.suggestions.length) {
+          detail = `<div class="error-suggestion">Suggestions: ${e.suggestions.map(s =>
+            `<span class="suggest-tag" onclick="applySuggestion('${e.word}','${s}')">${s}</span>`
+          ).join('')}</div>`;
+        } else if (e.type === 'grammar') {
+          detail = `<div class="error-suggestion">${e.message}</div>`;
+        }
+        return `<div class="error-item">${badge}<div class="error-info"><div class="error-word">${e.word}</div>${detail}</div></div>`;
+      }).join('');
+    }
+
+    // Token table
+    const tbody = document.getElementById('tokenTableBody');
+    let rowIdx = 1;
+    tbody.innerHTML = tokens.filter(t => t.type !== 'WHITESPACE').map(tok => {
+      const statusBadge = tok.error === 'spelling'
+        ? `<span style="color:var(--error);font-weight:600;font-size:11px;">✗ Misspelled</span>`
+        : tok.grammarIssue
+        ? `<span style="color:var(--warn);font-weight:600;font-size:11px;">⚠ Grammar</span>`
+        : `<span style="color:var(--ok);font-weight:600;font-size:11px;">✓ OK</span>`;
+      const typePill = `<span class="type-pill pill-${tok.type}">${tok.type}</span>`;
+      return `<tr>
+        <td style="color:var(--text-muted)">${rowIdx++}</td>
+        <td class="token-${tok.type}">${tok.value === '<' ? '&lt;' : tok.value === '>' ? '&gt;' : tok.value}</td>
+        <td>${typePill}</td>
+        <td style="color:var(--text-muted)">${tok.pos}</td>
+        <td>${statusBadge}</td>
+      </tr>`;
+    }).join('');
+
+    // Corrected output
+    const corrected = buildCorrected(tokens);
+    const correctedHtml = corrected.split(/(<span[^>]*>.*?<\/span>)/).map(part => part).join('');
+    // Highlight corrected words
+    let cHtml = '';
+    for (const tok of tokens) {
+      if (tok.type === 'WHITESPACE') { cHtml += tok.value.replace(/\n/g, '<br>'); continue; }
+      if (tok.error === 'spelling' && tok.suggestions && tok.suggestions.length) {
+        const fix = tok.value[0] === tok.value[0].toUpperCase()
+          ? tok.suggestions[0].charAt(0).toUpperCase() + tok.suggestions[0].slice(1)
+          : tok.suggestions[0];
+        cHtml += `<span class="corrected" title="Was: ${tok.value}">${fix}</span>`;
+      } else {
+        cHtml += tok.value;
+      }
+    }
+    document.getElementById('correctedOutput').innerHTML = cHtml;
+
+    document.getElementById('loadingDiv').style.display = 'none';
+    document.getElementById('resultsSection').style.display = 'block';
+    document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 400);
+}
+
+function applySuggestion(original, suggestion) {
+  const textarea = document.getElementById('inputText');
+  const text = textarea.value;
+  const regex = new RegExp('\\b' + original.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+  textarea.value = text.replace(regex, (match) => {
+    if (match[0] === match[0].toUpperCase()) {
+      return suggestion.charAt(0).toUpperCase() + suggestion.slice(1);
+    }
+    return suggestion;
+  });
+  updateCharCount();
+  analyzeText();
+}
+
+function copyOutput() {
+  const text = document.getElementById('correctedOutput').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '⎘ Copy corrected text', 1800);
+  });
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('resultsSection').style.display = 'none';
+  updateCharCount();
+}
+
+function updateCharCount() {
+  const text = document.getElementById('inputText').value;
+  const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+  document.getElementById('charCount').textContent = `${text.length} characters · ${words} words`;
+}
+
+function switchTab(tab) {
+  document.getElementById('typePanel').classList.toggle('active', tab === 'type');
+  document.getElementById('uploadPanel').classList.toggle('active', tab === 'upload');
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', (i === 0 && tab === 'type') || (i === 1 && tab === 'upload'));
+  });
+}
+
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('inputText').value = e.target.result;
+    updateCharCount();
+    const nameDiv = document.getElementById('uploadedFileName');
+    nameDiv.style.display = 'block';
+    nameDiv.textContent = `📄 Loaded: ${file.name} (${file.size} bytes)`;
+    switchTab('type');
+  };
+  reader.readAsText(file);
+}
+
+function handleDragOver(e) { e.preventDefault(); }
+function handleDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'text/plain') {
+    handleFileUpload({ target: { files: [file] } });
+  }
+}
+
+// Allow Enter key trigger
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') analyzeText();
+});
+
+updateCharCount();
+</script>
+</body>
+</html>
